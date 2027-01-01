@@ -30,7 +30,11 @@ jobs:
         with:
           persist-credentials: false
       - run: rustup toolchain install 1.100.1 --profile minimal --component rustfmt,clippy
-      - run: cargo fmt --check
+      # The differences become an annotation, which can be read without signing in.
+      - name: Check the format
+        shell: bash
+        run: |
+          cargo fmt --check > format.txt || { cat format.txt; echo "::error title=Format::$(head -c 3000 format.txt | sed 's/%/%25/g; s/$/%0A/' | tr -d '\r\n')"; exit 1; }
       - run: cargo clippy --locked --all-targets -- -D warnings
 
   windows:

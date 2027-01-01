@@ -1759,7 +1759,7 @@ msgid "Could not start {program}: {reason}."
 msgstr ""
 
 #: src/packages.rs
-msgid "GnuPG is missing, so the signatures of LaTeX packages cannot be checked. Install GnuPG and try again."
+msgid "GnuPG is missing, so the signatures of LaTeX packages cannot be checked. Install it and try again."
 msgstr ""
 
 #: src/packages.rs

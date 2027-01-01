@@ -246,7 +246,7 @@ fn verified(output: &str, archive: bool) -> bool {
 /// Why the signature could not be checked, if that is what went wrong.
 fn unverified(output: &str, archive: bool) -> Option<String> {
     if output.contains("No gpg found") {
-        return Some(t!("GnuPG is missing, so the signatures of LaTeX packages cannot be checked. Install GnuPG and try again.").to_owned());
+        return Some(t!("GnuPG is missing, so the signatures of LaTeX packages cannot be checked. Install it and try again.").to_owned());
     }
     if output.contains("(not verified") && !verified(output, archive) {
         return Some(t!("The signature of the LaTeX package server could not be checked, so it is not used.").to_owned());
@@ -510,9 +510,10 @@ mod tests {
         let server = |state: &str| format!("tlmgr.pl: package repository https://example.org ({state})\nxurl:\n");
         assert!(verified(&server("verified"), false));
         assert_eq!(unverified(&server("verified"), false), None);
-        for state in ["not verified: pubkey missing", "not verified: gpg unavailable", "not verified: valid signature with expired key"] {
-            assert!(!verified(&server(state), false), "{state}");
-            assert!(unverified(&server(state), false).is_some(), "{state}");
+        for state in ["pubkey missing", "gpg unavailable", "valid signature with expired key"] {
+            let output = server(&format!("not verified: {state}"));
+            assert!(!verified(&output, false), "{state}");
+            assert!(unverified(&output, false).is_some(), "{state}");
         }
         assert!(verified(&server("not verified: valid signature with expired key"), true));
         assert!(!verified(&server("not verified: pubkey missing"), true));
