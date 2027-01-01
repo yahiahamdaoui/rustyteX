@@ -1436,7 +1436,11 @@ impl App {
 
         if let Some(request) = command {
             ui.memory_mut(|m| m.request_focus(id));
+            let copies = request == egui::ViewportCommand::RequestCopy;
             ui.ctx().send_viewport_cmd(request);
+            if copies && self.selection.as_ref().is_some_and(|s| !s.is_empty()) {
+                self.copied();
+            }
         }
         if let Some((range, text)) = correction {
             if let Some(project) = self.project.as_mut() {

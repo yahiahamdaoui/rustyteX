@@ -134,6 +134,7 @@ impl App {
         self.compiling_in.clone_from(&folder_name);
         let folder = self.build.clone();
         let shared = self.share.is_some() || self.project.as_ref().is_some_and(|p| p.shared);
+        let lua = self.lualatex_allowed();
         // While writing, the last good PDF is better than one with a mistake.
         let partial = !self.quiet || self.pdf.is_none();
         let (tx, rx) = mpsc::channel();
@@ -145,6 +146,7 @@ impl App {
                 return;
             }
             folder.shared = shared;
+            folder.lua = lua;
             folder.partial = partial;
             let (news, ctx3) = (tx.clone(), ctx2.clone());
             let show = move |document, sync, took| {

@@ -218,7 +218,7 @@ pub fn run_bibliography(texbin: &Path, project: &Path, out_dir: &Path, job: &str
             .stdout(out)
             .stderr(err)
             .spawn()?;
-        Ok(wait_or_stop(&mut child, None, stop))
+        Ok(wait_or_stop(&mut child, None, TIMEOUT, stop))
     });
     let mut log = format!("\n--- {tool} ---\n");
     log.push_str(&read_lossy(&log_path));

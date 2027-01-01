@@ -287,7 +287,7 @@ impl App {
         });
         if let Some(text) = copy {
             ctx.copy_text(text);
-            self.toast(t!("Invitation copied"), false);
+            self.copied();
         }
         if leave {
             self.end_share();

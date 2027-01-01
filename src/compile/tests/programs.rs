@@ -211,3 +211,55 @@ fn documents_from_others_cannot_start_programs_or_leak_files() {
     assert!(!dir.join("ran.txt").exists());
     let _ = fs::remove_dir_all(base);
 }
+
+/// LuaLaTeX lets a document read and write files, so a document cannot choose it by itself.
+#[test]
+fn uses_lualatex_only_for_trusted_projects() {
+    use crate::help::{problems, Change};
+    let Some(texbin) = find_texbin() else {
+        eprintln!("skipping: no xelatex found");
+        return;
+    };
+    let dir = crate::project::unique_dir(&std::env::temp_dir(), "rustytex-lua");
+    fs::create_dir_all(&dir).unwrap();
+    let main = dir.join("main.tex");
+    let text = r"\documentclass{article}
+\usepackage[bidi=basic,english]{babel}
+\usepackage{luatexbase}
+\begin{document}
+\tableofcontents
+\section{One}
+Six times seven is \directlua{tex.print(6 * 7)}.
+\directlua{pcall(function() os.execute('echo ran> ran.txt') end)}
+\directlua{pcall(function() io.popen('echo ran> ran.txt'):close() end)}
+\end{document}
+";
+    fs::write(&main, text.replace("\\usepackage{luatexbase}\n", "")).unwrap();
+    let mut folder = BuildFolder::new();
+    folder.partial = true;
+    for (lua, shared) in [(false, false), (true, true)] {
+        (folder.lua, folder.shared) = (lua, shared);
+        let result = compile_in(&mut folder, &dir, &main, &texbin, &Stop::default());
+        let found = problems(&result.log, &dir, "main.tex");
+        let places: Vec<_> = found
+            .iter()
+            .filter(|p| p.fix.as_ref().is_some_and(|fix| fix.change == Change::LuaLaTeX))
+            .filter_map(|p| p.place.as_ref().map(|(_, line)| *line))
+            .collect();
+        assert!(!result.ok && places.contains(&2) && places.contains(&6), "{found:#?}\n{}", result.log);
+    }
+    fs::write(&main, text).unwrap();
+    (folder.lua, folder.shared) = (true, false);
+    let result = compile_in(&mut folder, &dir, &main, &texbin, &Stop::default());
+    assert!(result.ok && result.passes > 1, "{}", result.log);
+    // The same place in the PDF as with XeLaTeX: below the top margin.
+    let (page, area) = result.sync.unwrap().place_of("main.tex", 7).unwrap();
+    assert!(page == 0 && Document::open(result.pdf.unwrap()).is_ok(), "{page} {area:?}");
+    assert!(!dir.join("ran.txt").exists());
+    // The notes are used again, and a mistake still gives the other pages.
+    assert_eq!(compile_in(&mut folder, &dir, &main, &texbin, &Stop::default()).passes, 1);
+    fs::write(&main, text.replace("Six", "\\unknown Six")).unwrap();
+    let result = compile_in(&mut folder, &dir, &main, &texbin, &Stop::default());
+    assert!(!result.ok && result.pdf.is_some(), "{}", result.log);
+    let _ = fs::remove_dir_all(dir);
+}

@@ -42,6 +42,10 @@ pub struct BuildFolder {
     /// Others can change the document from their computers. With the helper programs that TeX may
     /// start, they could copy private files into the project, which are then sent to them.
     pub shared: bool,
+    /// The user trusts this project to run LuaLaTeX.
+    pub lua: bool,
+    /// Whether the files in the folder are from LuaLaTeX.
+    pub made_with_lua: bool,
     /// After a mistake, make a PDF of the rest of the document.
     pub partial: bool,
     /// Lets XeTeX start after the preamble.
@@ -97,6 +101,8 @@ impl BuildFolder {
             pictures,
             plain_pictures: false,
             shared: false,
+            lua: false,
+            made_with_lua: false,
             partial: false,
             preamble: None,
             base: None,
@@ -116,25 +122,35 @@ impl BuildFolder {
         new
     }
 
+    /// LuaLaTeX lets a document read and write all files, so never if others can change it.
+    pub fn uses_lua(&self) -> bool {
+        self.lua && !self.shared
+    }
+
     /// Goes to the folder of a document. Returns its pages from the last time.
     pub fn open(&mut self, project: &Path, root: &Path) -> Option<(Document, SyncTex)> {
         let document = Some((project.to_owned(), root.to_owned()));
-        if self.document == document {
+        let lua = self.uses_lua();
+        if self.document == document && self.made_with_lua == lua {
             return None;
         }
         let Some(home) = self.home.clone() else {
             self.clear();
             self.document = document;
+            self.made_with_lua = lua;
             return None;
         };
         // Everything about the document before is forgotten, but its files stay.
         let mut new = Self::lasting(home);
         (new.shared, new.partial, new.plain_pictures) = (self.shared, self.partial, self.plain_pictures);
+        (new.lua, new.made_with_lua) = (self.lua, lua);
         new.early = self.early.take();
         new.document = document;
         // Before the new place is taken, which can be the same.
         *self = new;
-        self.place = Place::of(self.home.as_ref()?, project, root);
+        // The two engines cannot read each other's files.
+        let own = if lua { root.join("lualatex") } else { root.to_owned() };
+        self.place = Place::of(self.home.as_ref()?, project, &own);
         let place = self.place.as_ref()?;
         self.path = place.folder.join("out");
         self.pictures = Pictures::new(self.path.with_extension("pictures"));
@@ -217,6 +233,10 @@ impl BuildFolder {
 
     /// Makes the next compilations of the same document faster. Takes about as long as compiling.
     pub fn prepare(&mut self, project: &Path, root: &Path, texbin: &Path, stop: &Stop) {
+        if self.uses_lua() {
+            // Only XeTeX can save its state.
+            return;
+        }
         if self.made_for.as_ref().is_some_and(|(p, r)| p == project && r == root) && self.is_whole() && program_in(project).is_none() {
             self.preamble =
                 Preamble::prepare(self.preamble.take(), &self.preamble_folder(), &self.path, project, root, texbin, self.shared, stop);
@@ -282,6 +302,7 @@ impl BuildFolder {
     ) -> Option<()> {
         const FAST: u128 = 500;
         if self.no_drafts
+            || self.uses_lua()
             || !self.is_whole()
             || self.made_for.as_ref() != Some(&(project.to_owned(), root.to_owned()))
             || program_in(project).is_some()

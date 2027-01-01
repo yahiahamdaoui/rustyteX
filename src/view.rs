@@ -473,7 +473,8 @@ impl App {
         }
         egui::Area::new(Id::unique("toast"))
             .anchor(Align2::CENTER_BOTTOM, [0.0, -44.0 + 10.0 * (1.0 - shown)])
-            .order(Order::Foreground)
+            // Also above a dialog.
+            .order(Order::Tooltip)
             .interactable(false)
             .show(ctx, |ui| {
                 ui.set_opacity(shown);

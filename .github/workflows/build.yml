@@ -13,7 +13,7 @@ permissions:
 env:
   # The TeX that ships with the app, and what is added to it.
   TINYTEX_VERSION: v2026.12.04
-  TEX_PACKAGES: collection-latexrecommended collection-fontsrecommended tocloft todonotes glossaries tabularray
+  TEX_PACKAGES: collection-latexrecommended collection-fontsrecommended tocloft todonotes glossaries tabularray luatexbase ctablestack
   TEXLIVE_GPG_FPR: C78B82D8C79512F79CC0D7C80D5E5D9106BAB6BC
   TEXLIVE_MIRRORS: https://ftp.fau.de/ctan/systems/texlive/tlnet https://mirrors.mit.edu/CTAN/systems/texlive/tlnet
 

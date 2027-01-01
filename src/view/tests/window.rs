@@ -306,3 +306,50 @@ fn panels_rescale_proportionally_across_monitor_sizes() {
     }
     let _ = fs::remove_dir_all(dir);
 }
+
+#[test]
+fn copy_buttons_say_that_they_copied() {
+    let (dir, mut ui) = open_app("copied");
+    ui.state_mut().log = "This is the log".into();
+    ui.state_mut().bottom_tab = BottomTab::Log;
+    ui.state_mut().show_log = true;
+    ui.run_steps(60);
+    ui.get_by_label("Copy").click();
+    ui.run_steps(5);
+    assert!(ui.state().toast.as_ref().is_some_and(|(text, error, _)| text == "Copied ✓" && !error));
+    let note = ui.get_by_label("Copied ✓").rect();
+    assert!(note.top() > 650.0 && note.bottom() < 800.0, "{note}");
+    let _ = fs::remove_dir_all(dir);
+}
+
+/// The font once said that no icon has a margin on its left, so all of them were too far left.
+#[test]
+fn icons_are_in_the_middle() {
+    let (dir, ui) = open_app("icons");
+    let painter = ui.ctx.debug_painter();
+    for (name, glyph) in [("close", icon::CLOSE), ("plus", icon::PLUS), ("minus", icon::MINUS), ("down", icon::DOWN)] {
+        for size in [12.0, 15.0] {
+            let galley = painter.layout_no_wrap(glyph.to_owned(), icon_font(size), egui::Color32::WHITE);
+            let off = galley.mesh_bounds.center() - galley.rect.center();
+            assert!(off.x.abs() < 1.0 && off.y.abs() < 1.0, "{name} at {size}: {off:?}");
+        }
+    }
+    let _ = fs::remove_dir_all(dir);
+}
+
+#[test]
+fn lualatex_needs_a_click_and_no_other_people() {
+    use crate::help::{Change, Fix};
+    let (dir, mut ui) = open_app("lualatex");
+    let fix = Fix { label: "Use LuaLaTeX".into(), change: Change::LuaLaTeX };
+    assert!(!ui.state().lualatex_allowed());
+    ui.state_mut().project.as_mut().unwrap().shared = true;
+    ui.state_mut().repair(&fix);
+    assert!(!ui.state().lualatex_allowed() && ui.state().toast.as_ref().unwrap().1);
+    ui.state_mut().project.as_mut().unwrap().shared = false;
+    ui.state_mut().repair(&fix);
+    assert!(ui.state().lualatex_allowed() && ui.state().recompile);
+    ui.state_mut().use_lualatex(false);
+    assert!(!ui.state().lualatex_allowed());
+    let _ = fs::remove_dir_all(dir);
+}

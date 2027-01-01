@@ -6,6 +6,9 @@
 
 - Missing LaTeX packages can be installed again. In 4.0.0 the app said that no package contains them, because the program that checks signatures was not included
 - Packages are not installed if their signature cannot be checked. Before, an unknown key was not noticed
+- Documents for LuaLaTeX work, for example with `bidi=basic` of babel. rustyteX offers it when a document needs it, and uses it only for the projects where you allow it, because LuaLaTeX lets a document read and change your files. Never in a shared session
+- *Copied ✓* appears at the bottom of the window after every click on *Copy*
+- The × of the close buttons, and all other icons, are in the middle of their buttons
 
 ## 4.0.0
 
