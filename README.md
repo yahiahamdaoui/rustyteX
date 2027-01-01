@@ -23,7 +23,7 @@ One click, no account:
 
 | Your computer | Get rustyteX | LaTeX engine |
 | :--- | :---: | :--- |
-| **Windows** 10 and 11 | [![Download for Windows](https://img.shields.io/badge/Download-Windows-0078d4?style=for-the-badge)](https://github.com/yahiahamdaoui/rustyteX/releases/download/v4.0.0/rustyteX-4.0.0-windows-x64-setup.exe) | Included |
+| **Windows** 10 and 11 | [![Download for Windows](https://img.shields.io/badge/Download-Windows-0078d4?style=for-the-badge)](https://github.com/yahiahamdaoui/rustyteX/releases/download/v4.0.1/rustyteX-4.0.1-windows-x64-setup.exe) | Included |
 
 Nothing to install? Take a portable file from the
 [latest release](https://github.com/yahiahamdaoui/rustyteX/releases/latest). Stuck? See [Install](#install).

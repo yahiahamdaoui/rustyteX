@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.0.1
+
+### Missing packages install again
+
+- Missing LaTeX packages can be installed again. In 4.0.0 the app said that no package contains them, because the program that checks signatures was not included
+- Packages are not installed if their signature cannot be checked. Before, an unknown key was not noticed
+
 ## 4.0.0
 
 ### Security fixes
