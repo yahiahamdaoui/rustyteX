@@ -257,10 +257,17 @@ fn compile_once(
     let mut early: Option<JoinHandle<Pictures>> = None;
     let mut success = false;
     let mut bib_log = known.then(|| read_lossy(&bib_record)).filter(|l| !l.is_empty()).map(|l| format!("\n--- bibliography ---\n{l}"));
+    let lua = folder.uses_lua();
     for pass in 1..=MAX_PASSES {
         passes = pass;
-        let how = How { format, shared: folder.shared, partial: folder.partial && format.is_none() };
-        let (code, log, timed_out) = run_xelatex(texbin, project, out_dir, &root_rel, &log_path, &how, stop);
+        let (code, log, timed_out) = if lua {
+            // An old one would look like a new one.
+            let _ = fs::remove_file(out_dir.join(format!("{job}.pdf")));
+            run_lualatex(texbin, project, out_dir, &root_rel, &log_path, folder.partial, stop)
+        } else {
+            let how = How { format, shared: folder.shared, partial: folder.partial && format.is_none() };
+            run_xelatex(texbin, project, out_dir, &root_rel, &log_path, &how, stop)
+        };
         last_log = log;
         last_status = code.unwrap_or(-1);
         success = code == Some(0) && !timed_out;
@@ -304,7 +311,7 @@ fn compile_once(
         last_log.push_str("\nCompilation stopped.\n");
         success = false;
     }
-    if success {
+    if success && !lua {
         let _ = fs::remove_file(out_dir.join(format!("{job}.pdf")));
         let pictures = (!folder.plain_pictures).then_some(&mut folder.pictures);
         let made = write_pdf(texbin, project, out_dir, &job, pictures, 0);
@@ -316,9 +323,9 @@ fn compile_once(
     }
     // Pages that exist although something is wrong. They do not have the final references.
     let partial = !success && folder.partial && !stop.requested() && last_log.contains("Output written on");
-    let pages = (partial && write_pdf(texbin, project, out_dir, &job, (!folder.plain_pictures).then_some(&mut folder.pictures), 0).is_ok())
-        .then(|| result_files(out_dir, &job, project))
-        .flatten();
+    let pictures = (!folder.plain_pictures).then_some(&mut folder.pictures);
+    let written = partial && (lua || write_pdf(texbin, project, out_dir, &job, pictures, 0).is_ok());
+    let pages = if written { result_files(out_dir, &job, project) } else { None };
     if let Some(bib) = bib_log {
         last_log.push_str(&bib);
     }
@@ -345,6 +352,12 @@ fn compile_once(
 
 /// Makes a PDF of the pages so far, while LaTeX goes on with the next run.
 fn show_early(folder: &mut BuildFolder, texbin: &Path, project: &Path, job: &str, show: Early) -> Option<JoinHandle<Pictures>> {
+    if folder.uses_lua() {
+        // They are a PDF already.
+        let (pdf, sync) = result_files(&folder.path, job, project)?;
+        show(pdf, sync);
+        return None;
+    }
     let own = folder.path.with_extension("early");
     fs::create_dir_all(&own).ok()?;
     for kind in ["xdv", "synctex"] {

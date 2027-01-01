@@ -170,6 +170,7 @@ You can also write [Typst](https://typst.app) documents (`.typ`). Typst is not i
   the other way round
 - **Live preview:** the PDF follows shortly after you stop typing
 - **Missing LaTeX packages** are installed with one click
+- **LuaLaTeX** for the projects where you allow it. Others use XeLaTeX, which is faster
 - **Citations and references** with BibTeX or Biber, resolved automatically
 - **Copy text from the PDF:** select it with the mouse, also across pages
 - **Git sync** with GitHub, GitLab, Overleaf or any Git server: clone, commit, push and pull without leaving the app

@@ -53,6 +53,8 @@ pub struct Config {
     pub workspace: Option<PathBuf>,
     /// Recently used parent folders for quick selection in placement dialogs.
     pub recent_workspaces: Vec<PathBuf>,
+    /// Projects that the user trusts to run LuaLaTeX. Not saved in the projects, which others may have made.
+    pub lualatex: Vec<PathBuf>,
     /// Last unmaximized inner window size in logical points, or `None` before the first monitor fit.
     pub window_size: Option<(f32, f32)>,
     /// Whether the window was maximized when last used.
@@ -79,6 +81,7 @@ impl Default for Config {
             language: String::new(),
             workspace: None,
             recent_workspaces: Vec::new(),
+            lualatex: Vec::new(),
             window_size: None,
             maximized: false,
             files_ratio: DEFAULT_FILES_RATIO,
@@ -108,6 +111,7 @@ const SPELLING: &str = "spelling=";
 const LANGUAGE: &str = "language=";
 const WORKSPACE: &str = "workspace=";
 const RECENT_WORKSPACES: &str = "recent-workspaces=";
+const LUALATEX: &str = "lualatex=";
 const WINDOW_SIZE: &str = "window=";
 const WINDOW_MAXIMIZED: &str = "window-maximized";
 const FILES_RATIO: &str = "files-ratio=";
@@ -160,6 +164,7 @@ pub fn parse_config(text: &str) -> Config {
     let workspace = setting(WORKSPACE);
     cfg.workspace = (!workspace.is_empty()).then(|| PathBuf::from(workspace));
     cfg.recent_workspaces = setting(RECENT_WORKSPACES).split('|').map(str::trim).filter(|s| !s.is_empty()).map(PathBuf::from).collect();
+    cfg.lualatex = text.lines().filter_map(|l| l.strip_prefix(LUALATEX)).map(|path| PathBuf::from(path.trim())).collect();
     cfg.window_size = text.lines().find_map(|l| parse_window_size(l.trim().strip_prefix(WINDOW_SIZE)?));
     if let Some(r) = text.lines().find_map(|l| l.trim().strip_prefix(FILES_RATIO)?.parse::<f32>().ok()).filter(|r| r.is_finite()) {
         cfg.files_ratio = r.clamp(0.08, 0.38);
@@ -184,6 +189,7 @@ pub fn parse_config(text: &str) -> Config {
                 && !l.starts_with(LANGUAGE)
                 && !l.starts_with(WORKSPACE)
                 && !l.starts_with(RECENT_WORKSPACES)
+                && !l.starts_with(LUALATEX)
                 && !l.starts_with(WINDOW_SIZE)
                 && !l.starts_with(FILES_RATIO)
                 && !l.starts_with(PDF_RATIO)
@@ -267,6 +273,9 @@ pub fn format_config(cfg: &Config) -> String {
         if !list.is_empty() {
             out.push_str(&format!("{RECENT_WORKSPACES}{}\n", list.join("|")));
         }
+    }
+    for path in cfg.lualatex.iter().take(50) {
+        out.push_str(&format!("{LUALATEX}{}\n", path.to_string_lossy().replace(['\r', '\n'], "")));
     }
     if let Some((w, h)) = cfg.window_size {
         out.push_str(&format!("{WINDOW_SIZE}{:.0}x{:.0}\n", w, h));
@@ -753,6 +762,7 @@ mod tests {
             font_size: 13.0,
             window_size: Some((1613.0, 836.0)),
             maximized: true,
+            lualatex: vec!["C:/a book".into(), "D:/b=c".into()],
             files_ratio: 0.16,
             pdf_ratio: 0.42,
             ..Default::default()
@@ -762,6 +772,7 @@ mod tests {
         assert_eq!(parsed.font_size, 13.0);
         assert_eq!(parsed.window_size, Some((1613.0, 836.0)));
         assert!(parsed.maximized);
+        assert_eq!(parsed.lualatex, cfg.lualatex);
         assert!((parsed.files_ratio - 0.16).abs() < 0.001);
         assert!((parsed.pdf_ratio - 0.42).abs() < 0.001);
         assert!(parsed.last_project.is_none());

@@ -511,6 +511,11 @@ impl App {
         self.toast = Some((msg.into(), err, Instant::now()));
     }
 
+    /// After a click on a button that copies something.
+    pub fn copied(&mut self) {
+        self.toast(format!("{} ✓", t!("Copied")), false);
+    }
+
     pub fn save_active(&mut self) -> bool {
         let Some(p) = self.project.as_mut() else {
             return true;

@@ -34,6 +34,7 @@ pub enum TopAction {
     ToggleLog,
     ToggleLive,
     ToggleVisual,
+    ToggleLua,
     SwitchTheme,
     FontSize(f32),
     Spelling(Language),
@@ -148,6 +149,7 @@ impl App {
                 self.cfg.visual = !self.cfg.visual;
                 save_config(&self.cfg);
             }
+            TopAction::ToggleLua => self.use_lualatex(!self.lualatex_allowed()),
             TopAction::SwitchTheme => self.switch_theme(),
             TopAction::FontSize(delta) => self.change_font_size(delta),
             TopAction::Spelling(language) => {
@@ -175,6 +177,31 @@ impl App {
                 ctx.send_viewport_cmd(egui::ViewportCommand::Close);
             }
         }
+    }
+
+    pub fn lualatex_allowed(&self) -> bool {
+        self.project.as_ref().is_some_and(|p| self.cfg.lualatex.contains(&p.root))
+    }
+
+    /// Compiles this project with LuaLaTeX from now on, or with XeLaTeX again.
+    pub fn use_lualatex(&mut self, on: bool) {
+        let Some(project) = &self.project else {
+            return;
+        };
+        if on && (self.share.is_some() || project.shared) {
+            self.toast(t!("LuaLaTeX is off while others can change this project, because it could read your files."), true);
+            return;
+        }
+        let root = project.root.clone();
+        self.cfg.lualatex.retain(|path| *path != root);
+        if on {
+            self.cfg.lualatex.insert(0, root);
+            self.toast(t!("This project now uses LuaLaTeX, which lets its documents read and change your files"), false);
+        } else {
+            self.toast(t!("This project now uses XeLaTeX"), false);
+        }
+        save_config(&self.cfg);
+        self.recompile = true;
     }
 
     pub fn export_pdf(&mut self) {

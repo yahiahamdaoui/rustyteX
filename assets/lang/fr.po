@@ -26,6 +26,18 @@ msgid "Press F11 or Esc to leave focus mode"
 msgstr "Appuyez sur F11 ou Échap pour quitter le mode concentration"
 
 #: src/app/actions.rs
+msgid "LuaLaTeX is off while others can change this project, because it could read your files."
+msgstr "LuaLaTeX est désactivé tant que d’autres personnes peuvent modifier ce projet, car il pourrait lire vos fichiers."
+
+#: src/app/actions.rs
+msgid "This project now uses LuaLaTeX, which lets its documents read and change your files"
+msgstr "Ce projet utilise maintenant LuaLaTeX, qui permet à ses documents de lire et de modifier vos fichiers"
+
+#: src/app/actions.rs
+msgid "This project now uses XeLaTeX"
+msgstr "Ce projet utilise maintenant XeLaTeX"
+
+#: src/app/actions.rs
 msgid "The rest of the document is still being compiled. Try again in a moment."
 msgstr "Le reste du document est encore en cours de compilation. Réessayez dans un instant."
 
@@ -306,6 +318,10 @@ msgid "The update is ready, but your file could not be saved. Save it first and 
 msgstr "La mise à jour est prête, mais votre fichier n’a pas pu être enregistré. Enregistrez-le d’abord puis redémarrez rustyteX."
 
 #: src/app.rs
+msgid "Copied"
+msgstr "Copié"
+
+#: src/app.rs
 msgid "Another program also changed {name}. Its version is in {path}"
 msgstr "Un autre programme a aussi modifié {name}. Sa version est dans {path}"
 
@@ -580,6 +596,14 @@ msgstr "Utiliser l’éditeur de code"
 #: src/commands.rs
 msgid "Use visual editor"
 msgstr "Utiliser l’éditeur visuel"
+
+#: src/commands.rs
+msgid "Use XeLaTeX"
+msgstr "Utiliser XeLaTeX"
+
+#: src/commands.rs src/help.rs
+msgid "Use LuaLaTeX"
+msgstr "Utiliser LuaLaTeX"
 
 #: src/commands.rs src/share.rs
 msgid "Work together"
@@ -960,6 +984,14 @@ msgid "Add } at the end of the line"
 msgstr "Ajouter } à la fin de la ligne"
 
 #: src/help.rs
+msgid "It only works with LuaLaTeX. Use that only if you trust everyone who wrote this project, because it lets a document read and change your files."
+msgstr "Cela ne fonctionne qu’avec LuaLaTeX. Utilisez-le seulement si vous faites confiance à toutes les personnes qui ont écrit ce projet, car il permet à un document de lire et de modifier vos fichiers."
+
+#: src/help.rs
+msgid "This way to write from right to left needs LuaLaTeX"
+msgstr "Cette façon d’écrire de droite à gauche nécessite LuaLaTeX"
+
+#: src/help.rs
 msgid "LaTeX does not know a command here"
 msgstr "LaTeX ne connaît pas une commande utilisée ici"
 
@@ -986,10 +1018,6 @@ msgstr "Désactiver cette ligne"
 #: src/help.rs
 msgid "It only works with pdfLaTeX. rustyteX uses XeLaTeX, where it is not needed."
 msgstr "Cela ne fonctionne qu’avec pdfLaTeX. rustyteX utilise XeLaTeX, qui n’en a pas besoin."
-
-#: src/help.rs
-msgid "It only works with LuaLaTeX. rustyteX uses XeLaTeX."
-msgstr "Cela ne fonctionne qu’avec LuaLaTeX. rustyteX utilise XeLaTeX."
 
 #: src/help.rs
 msgid "Did you mean {name}?"
@@ -1983,10 +2011,6 @@ msgstr "Ceci ouvre une page publique sur GitHub, où vous pouvez relire le rappo
 msgid "Continue on GitHub"
 msgstr "Continuer sur GitHub"
 
-#: src/report.rs
-msgid "Copied the report"
-msgstr "Rapport copié"
-
 #: src/share.rs
 msgid "{name} was not saved, because it is outside the project."
 msgstr "{name} n’a pas été enregistré, car il est en dehors du projet."
@@ -2076,10 +2100,6 @@ msgstr "Quitter"
 #: src/share.rs
 msgid "Connecting…"
 msgstr "Connexion…"
-
-#: src/share.rs
-msgid "Invitation copied"
-msgstr "Invitation copiée"
 
 #: src/share.rs
 msgid "You left the shared project"

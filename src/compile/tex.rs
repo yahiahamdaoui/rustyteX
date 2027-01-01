@@ -3,6 +3,8 @@
 use super::*;
 
 pub const TIMEOUT: Duration = Duration::from_secs(120);
+/// LuaLaTeX is slower, and the first time it also makes a list of all fonts.
+const LUA_TIMEOUT: Duration = Duration::from_secs(300);
 
 /// Tells a compilation in another thread that nobody needs its result anymore.
 #[derive(Clone, Default)]
@@ -248,11 +250,11 @@ pub fn too_much(folder: &Path) -> bool {
 
 /// Waits for the child, killing it after TIMEOUT. Returns the exit code and whether it was stopped.
 pub fn wait_with_timeout(child: &mut Child) -> (Option<i32>, bool) {
-    wait_or_stop(child, None, &Stop::default())
+    wait_or_stop(child, None, TIMEOUT, &Stop::default())
 }
 
 /// The same, but also stops the child when asked to, or if it writes too much into the folder.
-pub fn wait_or_stop(child: &mut Child, folder: Option<&Path>, stop: &Stop) -> (Option<i32>, bool) {
+pub fn wait_or_stop(child: &mut Child, folder: Option<&Path>, longest: Duration, stop: &Stop) -> (Option<i32>, bool) {
     let start = Instant::now();
     let mut looked = start;
     loop {
@@ -262,7 +264,7 @@ pub fn wait_or_stop(child: &mut Child, folder: Option<&Path>, stop: &Stop) -> (O
         };
         match child.try_wait() {
             Ok(Some(status)) => return (status.code(), false),
-            Ok(None) if full || start.elapsed() > TIMEOUT || stop.requested() => {
+            Ok(None) if full || start.elapsed() > longest || stop.requested() => {
                 let _ = child.kill();
                 let _ = child.wait();
                 return (None, !stop.requested());
@@ -345,7 +347,11 @@ pub fn no_room(folder: &Path) -> Option<String> {
 }
 
 /// Runs a TeX program to its end. Returns its exit code, its output and whether it timed out.
-pub fn run_tex(mut command: Command, log_path: &Path, stop: &Stop) -> (Option<i32>, String, bool) {
+pub fn run_tex(command: Command, log_path: &Path, stop: &Stop) -> (Option<i32>, String, bool) {
+    run_tex_for(command, log_path, TIMEOUT, stop)
+}
+
+fn run_tex_for(mut command: Command, log_path: &Path, longest: Duration, stop: &Stop) -> (Option<i32>, String, bool) {
     let start = || {
         let out = File::create(log_path)?;
         let err = out.try_clone()?;
@@ -356,7 +362,7 @@ pub fn run_tex(mut command: Command, log_path: &Path, stop: &Stop) -> (Option<i3
         Ok(c) => c,
         Err(e) => return (None, not_started("LaTeX", &e), false),
     };
-    let (code, timed_out) = wait_or_stop(&mut child, log_path.parent(), stop);
+    let (code, timed_out) = wait_or_stop(&mut child, log_path.parent(), longest, stop);
     let mut log = read_lossy(log_path);
     if timed_out {
         let message = t!("Compilation was stopped, because it took too long or wrote too much. Look for a loop that never ends.");
@@ -406,4 +412,24 @@ pub fn run_xelatex(
     }
     command.arg(root_rel).current_dir(project);
     run_tex(command, log_path, stop)
+}
+
+/// The same with LuaLaTeX, which writes the PDF itself. A document can contain programs in Lua that read
+/// and write files, so it is only used for projects that the user trusts. Not even those can start
+/// other programs or use the network.
+pub fn run_lualatex(
+    texbin: &Path,
+    project: &Path,
+    out_dir: &Path,
+    root_rel: &Path,
+    log_path: &Path,
+    partial: bool,
+    stop: &Stop,
+) -> (Option<i32>, String, bool) {
+    let program = texbin.join(format!("lualatex{}", std::env::consts::EXE_SUFFIX));
+    let mut command = tex_command(&program, texbin);
+    command.args(["-no-shell-escape", "-no-socket", "-interaction=nonstopmode", "-file-line-error", "-synctex=-1"]);
+    command.args((!partial).then_some("-halt-on-error"));
+    command.arg(format!("-output-directory={}", out_dir.display())).arg(root_rel).current_dir(project);
+    run_tex_for(command, log_path, LUA_TIMEOUT, stop)
 }

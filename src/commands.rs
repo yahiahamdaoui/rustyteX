@@ -63,6 +63,7 @@ impl App {
                 add(&title, shortcut, TopAction::Tool(*tool));
             }
             add(if self.cfg.visual { t!("Use code editor") } else { t!("Use visual editor") }, "", TopAction::ToggleVisual);
+            add(on_off(self.lualatex_allowed(), t!("Use XeLaTeX"), t!("Use LuaLaTeX")), "", TopAction::ToggleLua);
             add(t!("Export PDF"), "Ctrl+E", TopAction::ExportPdf);
             add(t!("Export project as ZIP"), "", TopAction::ExportZip);
             add(t!("Work together"), "", TopAction::Share);

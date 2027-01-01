@@ -65,6 +65,8 @@ pub enum Change {
     },
     /// Rewrite text files that are not in UTF-8.
     Encoding,
+    /// Compile the project with LuaLaTeX from now on.
+    LuaLaTeX,
     /// Make a PNG from a picture that TeX cannot read, and use it.
     Picture {
         from: String,
@@ -87,7 +89,7 @@ impl Problem {
         self.place = self.place.and_then(|(file, line)| Some((joined(folder, &file)?, line)));
         self.fix = self.fix.and_then(|mut fix| {
             match &mut fix.change {
-                Change::Package(_) | Change::Encoding => {}
+                Change::Package(_) | Change::Encoding | Change::LuaLaTeX => {}
                 Change::Line { file, .. }
                 | Change::Before { file, .. }
                 | Change::Append { file, .. }
@@ -523,7 +525,15 @@ impl Project<'_> {
             Some((place, fix))
         };
 
-        let (title, advice, fix) = if text.contains("Undefined control sequence") {
+        let lua = |title: String| {
+            let advice = t!("It only works with LuaLaTeX. Use that only if you trust everyone who wrote this project, because it lets a document read and change your files.");
+            (title, advice.to_owned(), Some(Fix { label: t!("Use LuaLaTeX").into(), change: Change::LuaLaTeX }))
+        };
+
+        let (title, advice, fix) = if text.contains("The bidi method 'basic") {
+            place = self.find(|l| l.contains("bidi=basic"));
+            lua(t!("This way to write from right to left needs LuaLaTeX").to_owned())
+        } else if text.contains("Undefined control sequence") {
             let command = m.command().to_owned();
             let own = self.names(|t| [all_after(t, "\\newcommand{\\", &['}']), all_after(t, "\\def\\", &['{', '#'])].concat());
             let own: Vec<String> = own.into_iter().map(|n| format!("\\{n}")).collect();
@@ -546,7 +556,7 @@ impl Project<'_> {
                 let fix = self.replace(&place, t!("Switch this line off"), |line| Some(format!("% {line}")));
                 (title, t!("It only works with pdfLaTeX. rustyteX uses XeLaTeX, where it is not needed.").into(), fix)
             } else if command.starts_with("\\directlua") {
-                (title, t!("It only works with LuaLaTeX. rustyteX uses XeLaTeX.").into(), None)
+                lua(title)
             } else if let Some(meant) = closest(&command, own.iter().map(String::as_str).chain(known)) {
                 (title, t!("Did you mean {name}?", name = meant), last(&t!("Change to {text}", text = meant), &command, meant))
             } else {
@@ -1268,7 +1278,7 @@ impl Change {
             | Self::Append { file, .. }
             | Self::Document { file, .. }
             | Self::Picture { file, .. } => Some(file),
-            Self::Encoding | Self::Turn(_) => None,
+            Self::Encoding | Self::LuaLaTeX | Self::Turn(_) => None,
         }
     }
 
@@ -1291,7 +1301,7 @@ impl Change {
                 let text = text.replace("\\end{document}", "");
                 Some(format!("{start}\n\\begin{{document}}\n\n{}\n\n\\end{{document}}\n", text.trim()))
             }
-            Self::Encoding | Self::Turn(_) => None,
+            Self::Encoding | Self::LuaLaTeX | Self::Turn(_) => None,
         }
     }
 }
@@ -1327,7 +1337,6 @@ mod tests {
         (r"\includegraphics{x}", r"LaTeX does not know \includegraphics", true),
         (r"\zzzzzz", r"LaTeX does not know \zzzzzz", false),
         (r"\chapter{One}", r"LaTeX does not know \chapter", true),
-        (r"\directlua{x}", r"LaTeX does not know \directlua", false),
         (r"\begin{align}x\end{align}", "LaTeX does not know the block “align”", true),
         (r"\begin{itemise}\item x\end{itemise}", "LaTeX does not know the block “itemise”", true),
         (r"\begin{theorem}x\end{theorem}", "LaTeX does not know the block “theorem”", false),

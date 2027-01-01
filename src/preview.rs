@@ -176,6 +176,7 @@ impl App {
                 let text = pdf.selected_text();
                 if !text.is_empty() {
                     ui.ctx().copy_text(text);
+                    self.copied();
                 }
             }
         }

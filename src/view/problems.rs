@@ -50,6 +50,7 @@ impl App {
                         close = icon_button(ui, icon::CLOSE, t!("Close"), true).clicked();
                         if self.bottom_tab == BottomTab::Log && ui.button(t!("Copy")).clicked() {
                             ui.ctx().copy_text(self.log.clone());
+                            self.copied();
                         }
                     });
                 });
@@ -132,6 +133,9 @@ impl App {
     /// Makes a repair that the user chose, and compiles again.
     pub fn repair(&mut self, fix: &crate::help::Fix) {
         use crate::help::{decode, old_encodings, Change};
+        if fix.change == Change::LuaLaTeX {
+            return self.use_lualatex(true);
+        }
         self.write_shared();
         if !self.save_active() {
             return;

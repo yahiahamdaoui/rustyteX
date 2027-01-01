@@ -80,7 +80,7 @@ impl App {
                 }
                 if ui.button(t!("Copy")).clicked() {
                     ui.ctx().copy_text(text.clone());
-                    self.toast(t!("Copied the report"), false);
+                    self.copied();
                 }
                 keep &= !ui.button(t!("Cancel")).clicked();
             });
