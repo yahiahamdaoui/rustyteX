@@ -1,15 +1,16 @@
 #!/bin/bash
 # Merges the main branch of the original project into the current one. Pushes nothing.
-# See .github/workflows/upstream.yml. Usage: bash .github/upstream.sh [REPOSITORY]
+# Review them first, see .github/FORK.md. Usage: bash .github/upstream.sh [COMMIT [REPOSITORY]]
+# With COMMIT, only what was reviewed is merged, even if there is more by now.
 set -euo pipefail
-upstream=${1:-https://github.com/mouradbenabdallah/rustyteX}
-fail() { echo "::error::$1"; exit 1; }
+upstream=${2:-https://github.com/mouradbenabdallah/rustyteX}
+fail() { echo "STOPPED: $1"; exit 1; }
 
-git config user.name 'github-actions[bot]'
-git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-before=$(git rev-parse HEAD)
+[ -z "$(git status --porcelain)" ] || fail 'There are changes that are not committed.'
+. .github/identity.sh
 git fetch --no-tags "$upstream" main
-new=$(git rev-parse FETCH_HEAD)
+new=$(git rev-parse --verify "${1:-FETCH_HEAD}^{commit}")
+git merge-base --is-ancestor "$new" FETCH_HEAD || fail "$new is not in the main branch of upstream."
 if git merge-base --is-ancestor "$new" HEAD; then
   echo 'Nothing new.'
   exit 0
@@ -40,7 +41,4 @@ fi
 # Fails if Cargo.lock does not fit any more. Compiles nothing.
 cargo update --workspace --locked || fail 'Cargo.lock does not match Cargo.toml after the merge.'
 
-if [ "${HAS_SYNC_TOKEN:-}" != true ] && [ -n "$(git log --format=%h "$before..HEAD" -- .github/workflows)" ]; then
-  fail 'Upstream changed a workflow, which GitHub only lets through with a token. Add the secret SYNC_TOKEN: a fine-grained token for this repository that may write Contents and Workflows.'
-fi
-echo 'changed=true' >> "${GITHUB_OUTPUT:-/dev/stdout}"
+bash .github/patches.sh || fail 'The merge lost a patch. Nothing was pushed.'
