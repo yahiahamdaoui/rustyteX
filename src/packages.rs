@@ -248,8 +248,10 @@ fn unverified(output: &str, archive: bool) -> Option<String> {
     if output.contains("No gpg found") {
         return Some(t!("GnuPG is missing, so the signatures of LaTeX packages cannot be checked. Install GnuPG and try again.").to_owned());
     }
-    (output.contains("(not verified") && !verified(output, archive))
-        .then(|| t!("The signature of the LaTeX package server could not be checked, so it is not used.").to_owned())
+    if output.contains("(not verified") && !verified(output, archive) {
+        return Some(t!("The signature of the LaTeX package server could not be checked, so it is not used.").to_owned());
+    }
+    None
 }
 
 struct Tlmgr<'a> {
