@@ -39,6 +39,8 @@ jobs:
       # Link the C runtime statically so no Visual C++ redistributable is needed.
       RUSTFLAGS: -C target-feature=+crt-static
       TINYTEX_SHA256: 4637f6112755e605ff26c2144e64b3e2642148d9d294838e493ab812c047811b
+      # GnuPG for tlmgr, which Windows does not have. From https://www.texlive.info/tlgpg/tlpkg/texlive.tlpdb
+      TLGPG_SHA512: 1e52de84a843a16e363d9923f3c56822bd93a39114073937557b3b02bfa44e799fab48a7b81a360e79a35112b3e4880d68f839a036f312e8671c8cec1184cc43
     defaults:
       run:
         shell: bash
@@ -54,6 +56,11 @@ jobs:
           echo "$TINYTEX_SHA256 *tinytex.exe" | sha256sum -c
           ./tinytex.exe -y > /dev/null
           rm tinytex.exe
+          curl -sSfL --proto '=https' --proto-redir '=https' --retry 3 -o tlgpg.tar.xz https://www.texlive.info/tlgpg/archive/tlgpg.windows.tar.xz
+          echo "$TLGPG_SHA512 *tlgpg.tar.xz" | sha512sum -c
+          tar -xJf tlgpg.tar.xz -C TinyTeX tlpkg/installer/gpg
+          rm tlgpg.tar.xz
+          test -f TinyTeX/tlpkg/installer/gpg/gpg.exe
       - name: Add common LaTeX packages
         shell: pwsh
         run: |
@@ -75,11 +82,15 @@ jobs:
           $pubs = @($keys | Where-Object { $_ -like 'pub:*' })
           $fpr = ($keys | Where-Object { $_ -like 'fpr:*' } | Select-Object -First 1) -replace '^fpr:+([^:]+):.*$', '$1'
           if ($pubs.Count -ne 1 -or $fpr -ne $env:TEXLIVE_GPG_FPR) { throw "Unexpected TeX Live GPG key: $fpr" }
+          # The one of Git cannot read the keys of TeX, and then tlmgr goes on without checking.
+          $env:PATH = "$PWD/dist-tex/TinyTeX/tlpkg/installer/gpg;$env:PATH"
           tlmgr key add texlive.asc
           if ($LASTEXITCODE -ne 0) { throw 'tlmgr key add failed' }
           Remove-Item texlive.asc
           $ok = $false
           foreach ($repo in ($env:TEXLIVE_MIRRORS -split ' ')) {
+            $state = (tlmgr --repository $repo '--verify-repo=all' update --list | Out-String)
+            if (-not $state.Contains('(verified)')) { Write-Host $state; continue }
             tlmgr --repository $repo '--verify-repo=all' update --self
             if ($LASTEXITCODE -ne 0) { continue }
             tlmgr --repository $repo '--verify-repo=all' install ($env:TEX_PACKAGES -split ' ')
@@ -163,10 +174,16 @@ jobs:
         shell: bash
         run: |
           "$APP/tests.exe" compile::
+      # This computer has Git with its GnuPG, which most do not have. So only with what Windows has.
       - name: Install missing LaTeX packages from the app
-        shell: bash
         run: |
-          "$APP/tests.exe" --ignored installs --nocapture
+          $env:PATH = "$env:SystemRoot/System32;$env:SystemRoot"
+          if (Get-Command gpg -ErrorAction SilentlyContinue) { throw 'There is a GnuPG that is not from the app' }
+          $p = Start-Process "$env:APP/tests.exe" -ArgumentList '--ignored','installs','--nocapture' -Wait -PassThru -NoNewWindow -RedirectStandardOutput out.txt -RedirectStandardError err.txt
+          $text = (Get-Content out.txt, err.txt | Out-String)
+          Write-Host $text
+          if ($p.ExitCode -ne 0) { Write-Host "::error::$($text -replace '%','%25' -replace "`r",'' -replace "`n",'%0A')"; exit 1 }
+          if ($text -notmatch '1 passed') { throw 'The test did not run' }
       - name: Use everything as somebody with an accent in the name
         run: |
           $user = "$env:RUNNER_TEMP/Émilie Ben Salah"

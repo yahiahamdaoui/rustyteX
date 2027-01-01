@@ -1759,6 +1759,14 @@ msgid "Could not start {program}: {reason}."
 msgstr ""
 
 #: src/packages.rs
+msgid "GnuPG is missing, so the signatures of LaTeX packages cannot be checked. Install GnuPG and try again."
+msgstr ""
+
+#: src/packages.rs
+msgid "The signature of the LaTeX package server could not be checked, so it is not used."
+msgstr ""
+
+#: src/packages.rs
 msgid "The package manager of TeX does not work."
 msgstr ""
 

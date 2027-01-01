@@ -1760,6 +1760,14 @@ msgid "Could not start {program}: {reason}."
 msgstr "Impossible de lancer {program} : {reason}."
 
 #: src/packages.rs
+msgid "GnuPG is missing, so the signatures of LaTeX packages cannot be checked. Install GnuPG and try again."
+msgstr "GnuPG est introuvable, donc les signatures des packages LaTeX ne peuvent pas être vérifiées. Installez GnuPG et réessayez."
+
+#: src/packages.rs
+msgid "The signature of the LaTeX package server could not be checked, so it is not used."
+msgstr "La signature du serveur de packages LaTeX n’a pas pu être vérifiée, donc il n’est pas utilisé."
+
+#: src/packages.rs
 msgid "The package manager of TeX does not work."
 msgstr "Le gestionnaire de packages de TeX ne fonctionne pas."
 

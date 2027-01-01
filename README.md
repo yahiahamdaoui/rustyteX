@@ -380,5 +380,7 @@ Links in Typst files
 The Windows packages also contain [TinyTeX](https://yihui.org/tinytex/), a TeX Live distribution whose
 programs and packages have their own free licenses; see `resources/TinyTeX`. Their source code is
 available from [TeX Live](https://tug.org/texlive/) and [CTAN](https://ctan.org).
+They also contain [GnuPG](https://gnupg.org) (GPL) from [tlgpg](https://www.texlive.info/tlgpg/), which checks the signatures of
+LaTeX packages. Its source code is available from [gnupg.org](https://gnupg.org/ftp/gcrypt/gnupg/).
 Built with [egui](https://github.com/emilk/egui) and [hayro](https://github.com/LaurenzV/hayro), and the fonts
 [Inter](https://rsms.me/inter/), [JetBrains Mono](https://www.jetbrains.com/lp/mono/), [STIX](https://www.stixfonts.org) and [Phosphor](https://phosphoricons.com).

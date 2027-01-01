@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::time::{Duration, Instant};
 
-use crate::compile::{personal_fonts, personal_tree, quiet_command, tex_command};
+use crate::compile::{personal_fonts, personal_tree, quiet_command, tex_command, tex_path};
 
 const TIMEOUT: Duration = Duration::from_secs(900);
 /// Packages for older versions of TeX Live, which the normal servers stop offering every spring.
@@ -149,6 +149,12 @@ fn macos_gpg(texbin: &Path) -> Option<PathBuf> {
         .find(|p| p.is_file())
 }
 
+/// The GnuPG that ships with the app, in the folder where TeX Live also looks for it.
+fn shipped_gpg(texbin: &Path) -> Option<PathBuf> {
+    let folder = texbin.parent()?.parent()?.join("tlpkg/installer/gpg");
+    (cfg!(windows) && folder.join("gpg.exe").is_file()).then_some(folder)
+}
+
 /// Runs a program to its end. Returns its output, and whether it succeeded.
 fn run(program: &Path, args: &[&str], texbin: Option<&Path>) -> Result<(bool, String), String> {
     let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_nanos());
@@ -169,6 +175,13 @@ fn run(program: &Path, args: &[&str], texbin: Option<&Path>) -> Result<(bool, St
             command.env("TEXLIVE_DOWNLOADER", "curl");
             if let Some(gpg) = macos_gpg(texbin) {
                 command.env("TL_GNUPG", gpg);
+            }
+            if let Some(folder) = shipped_gpg(texbin) {
+                // Before all others, because the one of Git for Windows cannot read the keys of TeX.
+                let path = tex_path(texbin);
+                if let Ok(path) = std::env::join_paths(std::iter::once(folder).chain(std::env::split_paths(&path))) {
+                    command.env("PATH", path).env_remove("TL_GNUPG");
+                }
             }
         }
         if let Some(fonts) = personal_fonts().filter(|_| args.contains(&"--usermode")) {
@@ -223,16 +236,35 @@ fn reason(output: &str) -> String {
     lines[lines.len().saturating_sub(6)..].join("\n")
 }
 
+/// Whether tlmgr checked the signature of the server's list of packages. That list has the checksums
+/// of all packages. Even with `--verify-repo=all`, tlmgr only mentions it if the key is unknown.
+fn verified(output: &str, archive: bool) -> bool {
+    // Keys of old versions have expired since.
+    output.contains("(verified)") || (archive && output.contains("(not verified: valid signature with expired key)"))
+}
+
+/// Why the signature could not be checked, if that is what went wrong.
+fn unverified(output: &str, archive: bool) -> Option<String> {
+    if output.contains("No gpg found") {
+        return Some(t!("GnuPG is missing, so the signatures of LaTeX packages cannot be checked. Install GnuPG and try again.").to_owned());
+    }
+    (output.contains("(not verified") && !verified(output, archive))
+        .then(|| t!("The signature of the LaTeX package server could not be checked, so it is not used.").to_owned())
+}
+
 struct Tlmgr<'a> {
     program: &'a Path,
     texbin: &'a Path,
     /// Options that turned out to be needed.
     options: Vec<String>,
+    /// The server whose signature was right.
+    trusted: Option<String>,
 }
 
 impl<'a> Tlmgr<'a> {
     fn new(program: &'a Path, texbin: &'a Path) -> Self {
-        Self { program, texbin, options: vec!["--verify-repo=all".to_owned(), "--repository".to_owned(), MIRRORS[0].to_owned()] }
+        let options = vec!["--verify-repo=all".to_owned(), "--repository".to_owned(), MIRRORS[0].to_owned()];
+        Self { program, texbin, options, trusted: None }
     }
 
     fn once(&self, args: &[&str]) -> Result<(bool, String), String> {
@@ -253,6 +285,11 @@ impl<'a> Tlmgr<'a> {
         for _ in 0..7 {
             let (success, output) = self.once(args)?;
             let archive = self.options.iter().any(|o| o.starts_with(ARCHIVE));
+            if let Some(problem) = unverified(&output, archive) {
+                return Err(problem);
+            }
+            // On Windows, tlmgr.bat also reports success after an error.
+            let success = success && verified(&output, archive);
             if let Some(year) = outdated(&output).filter(|_| !archive) {
                 self.options.extend(["--repository".to_owned(), format!("{ARCHIVE}/{year}/tlnet-final")]);
             } else if let Some(mirror) = self.other_server(success, &output) {
@@ -266,12 +303,21 @@ impl<'a> Tlmgr<'a> {
                 self.options.insert(0, "--usermode".to_owned());
                 self.once(&["init-usertree"])?;
             } else if success {
+                self.trusted = self.options.last().cloned();
                 return Ok(output);
             } else {
                 return Err(reason(&output));
             }
         }
         Err(t!("The package manager of TeX does not work.").to_owned())
+    }
+
+    /// Installs a package, but only from a server whose signature is known to be right.
+    fn install(&mut self, args: &[&str]) -> Result<String, String> {
+        if self.trusted.as_ref() != self.options.last() {
+            self.run(&[&["install", "--dry-run"][..], args].concat())?;
+        }
+        self.run(&[&["install"][..], args].concat())
     }
 }
 
@@ -360,7 +406,7 @@ pub fn install(texbin: &Path, file: &str) -> Result<(), String> {
             let mut tlmgr = Tlmgr::new(&program, texbin);
             // Most packages have the name of their file, which saves searching for it.
             let name = title(file);
-            if name != file && tlmgr.run(&["install", name]).is_ok() && finds(texbin, file) {
+            if name != file && tlmgr.install(&[name]).is_ok() && finds(texbin, file) {
                 return Ok(());
             }
             let package = if file == BIBER {
@@ -373,9 +419,9 @@ pub fn install(texbin: &Path, file: &str) -> Result<(), String> {
             };
             if file.ends_with(".pfb") {
                 // Also enters the font in TeX's list again, in case only that was missing.
-                tlmgr.run(&["install", "--reinstall", &package])?;
+                tlmgr.install(&["--reinstall", &package])?;
             } else {
-                tlmgr.run(&["install", &package])?;
+                tlmgr.install(&[&package])?;
             }
         }
         None => return Err(t!("Install the package with the program you installed TeX with.").to_owned()),
@@ -458,13 +504,29 @@ mod tests {
     }
 
     #[test]
+    fn only_trusts_servers_with_the_right_signature() {
+        let server = |state: &str| format!("tlmgr.pl: package repository https://example.org ({state})\nxurl:\n");
+        assert!(verified(&server("verified"), false));
+        assert_eq!(unverified(&server("verified"), false), None);
+        for state in ["not verified: pubkey missing", "not verified: gpg unavailable", "not verified: valid signature with expired key"] {
+            assert!(!verified(&server(state), false), "{state}");
+            assert!(unverified(&server(state), false).is_some(), "{state}");
+        }
+        assert!(verified(&server("not verified: valid signature with expired key"), true));
+        assert!(!verified(&server("not verified: pubkey missing"), true));
+        let output = "tlmgr.pl: No gpg found, verification explicitly requested on command line, quitting.";
+        assert!(!verified(output, false));
+        assert!(unverified(output, false).unwrap().contains("GnuPG"));
+    }
+
+    #[test]
     #[ignore]
     fn installs_what_a_document_needs() {
         let texbin = find_texbin().expect("TeX should be installed");
         let dir = std::env::temp_dir().join(format!("rustytex-packages-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
         let main = dir.join("main.tex");
-        let text = "\\documentclass{article}\n\\usepackage{algorithm2e}\n\\usepackage{chemfig}\n\\usepackage[T1]{fontenc}\n\\usepackage{calligra}\n\\begin{document}\n{\\calligra Bonjour}\n\
+        let text = "\\documentclass{article}\n\\usepackage{xurl}\n\\usepackage{algorithm2e}\n\\usepackage{chemfig}\n\\usepackage[T1]{fontenc}\n\\usepackage{calligra}\n\\begin{document}\n{\\calligra Bonjour}\n\
             \\begin{algorithm}[H]\\KwData{x}\\end{algorithm}\n\\chemfig{A-B}\n\\end{document}\n";
         fs::write(&main, text).unwrap();
         let mut installed = Vec::new();
