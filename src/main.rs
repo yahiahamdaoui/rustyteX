@@ -169,14 +169,8 @@ mod tests {
     fn the_download_buttons_give_this_version() {
         let (readme, v) = (include_str!("../README.md"), env!("CARGO_PKG_VERSION"));
         let base = format!("{}/releases/download/v{v}/", env!("CARGO_PKG_REPOSITORY"));
-        for file in [
-            format!("rustyteX-{v}-windows-x64-setup.exe"),
-            format!("rustytex_{v}_amd64.deb"),
-            format!("rustytex-{v}-1.x86_64.rpm"),
-            format!("rustytex-bin-{v}-1-x86_64.pkg.tar.zst"),
-        ] {
-            assert!(readme.contains(&format!("]({base}{file})")), "README.md has no button for {file}");
-        }
+        let file = format!("rustyteX-{v}-windows-x64-setup.exe");
+        assert!(readme.contains(&format!("]({base}{file})")), "README.md has no button for {file}");
     }
 
     use super::*;

@@ -8,7 +8,7 @@
 - Documents from a shared session cannot start programs, also after the session has ended, until the project is closed
 - LaTeX packages are only installed if their signature is right
 - Sources are only read from inside the project
-- This version and its updates come from https://github.com/yahiahamdaoui/rustyteX
+- This version and its updates come from https://github.com/yahiahamdaoui/rustyteX, for Windows only
 
 ## 3.1.5
 

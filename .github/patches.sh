@@ -17,5 +17,6 @@ has src/compile/bibliography.rs 'let src = safe_file_in(project, name)?;' 'sourc
 has src/compile/bibliography.rs 'fn plain_names_and_inputs_stay_inside_project' 'the test for that'
 has .github/workflows/build.yml '--verify-repo=all' 'signatures of the TeX in the packages'
 has Cargo.toml 'repository = "https://github.com/yahiahamdaoui/rustyteX"' 'updates come from this fork'
+has .github/workflows/build.yml 'needs: [check, windows-new-user]' 'releases are only for Windows'
 [ $lost = 0 ] && echo 'All patches are there.'
 exit $lost

@@ -2,7 +2,7 @@
 name = "rustytex"
 version = "3.2.0"
 edition = "2021"
-description = "Offline desktop LaTeX editor and compiler for Windows and Linux"
+description = "Offline desktop LaTeX editor and compiler for Windows"
 license = "MIT"
 # The app takes its links from here: updates and the project page.
 repository = "https://github.com/yahiahamdaoui/rustyteX"
@@ -45,39 +45,3 @@ strip = true
 
 [dev-dependencies]
 egui_kittest = { version = "0.38", default-features = false }
-
-[package.metadata.generate-rpm]
-summary = "Offline LaTeX reader, editor and compiler"
-assets = [
-    { source = "target/release/rustytex", dest = "/usr/bin/rustytex", mode = "755" },
-    { source = "packaging/rustytex.desktop", dest = "/usr/share/applications/rustytex.desktop", mode = "644" },
-    { source = "packaging/rustytex.svg", dest = "/usr/share/icons/hicolor/scalable/apps/rustytex.svg", mode = "644" },
-    { source = "packaging/rustytex.png", dest = "/usr/share/icons/hicolor/256x256/apps/rustytex.png", mode = "644" },
-    { source = "THIRD-PARTY-LICENSES.html", dest = "/usr/share/licenses/rustytex/THIRD-PARTY-LICENSES.html", mode = "644", doc = true },
-    { source = "LICENSE", dest = "/usr/share/licenses/rustytex/LICENSE", mode = "644", doc = true },
-]
-
-# Libraries the window toolkit loads at run time, so they are not found automatically.
-[package.metadata.generate-rpm.requires]
-libxkbcommon = "*"
-libxkbcommon-x11 = "*"
-libX11 = "*"
-libX11-xcb = "*"
-libXcursor = "*"
-libXi = "*"
-libwayland-cursor = "*"
-libwayland-client = "*"
-libwayland-egl = "*"
-libglvnd-egl = "*"
-libglvnd-glx = "*"
-
-[package.metadata.generate-rpm.recommends]
-git-core = "*"
-texlive-xetex = "*"
-texlive-bibtex = "*"
-texlive-collection-latexrecommended = "*"
-texlive-collection-fontsrecommended = "*"
-texlive-enumitem = "*"
-texlive-babel-french = "*"
-texlive-hyphen-french = "*"
-texlive-titlesec = "*"

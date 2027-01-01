@@ -1,8 +1,8 @@
 <div align="center">
 
-<a href="#download"><img src="docs/banner.svg" width="100%" alt="rustyteX: write LaTeX on the left and see the PDF on the right. For Windows, Linux and macOS."></a>
+<a href="#download"><img src="docs/banner.svg" width="100%" alt="rustyteX: write LaTeX on the left and see the PDF on the right. For Windows."></a>
 
-**The fast LaTeX editor for Windows, Linux and macOS.**<br>
+**The fast LaTeX editor for Windows.**<br>
 Write on the left and see the PDF on the right. It works offline, without an account, and it is free.
 
 [![Version](https://img.shields.io/github/v/release/mouradbenabdallah/rustyteX?label=version&color=c8501e)](https://github.com/mouradbenabdallah/rustyteX/releases/latest)
@@ -19,17 +19,13 @@ Write on the left and see the PDF on the right. It works offline, without an acc
 
 ## Download
 
-One click, no account. Pick your system:
+One click, no account:
 
 | Your computer | Get rustyteX | LaTeX engine |
 | :--- | :---: | :--- |
 | **Windows** 10 and 11 | [![Download for Windows](https://img.shields.io/badge/Download-Windows-0078d4?style=for-the-badge)](https://github.com/yahiahamdaoui/rustyteX/releases/download/v3.2.0/rustyteX-3.2.0-windows-x64-setup.exe) | Included |
-| **Ubuntu**, Debian, Linux Mint | [![Download for Ubuntu](https://img.shields.io/badge/Download-Ubuntu-e95420?style=for-the-badge&logo=ubuntu&logoColor=white)](https://github.com/yahiahamdaoui/rustyteX/releases/download/v3.2.0/rustytex_3.2.0_amd64.deb) | Included |
-| **Arch** | [![Download for Arch](https://img.shields.io/badge/Download-Arch-1793d1?style=for-the-badge&logo=archlinux&logoColor=white)](https://github.com/yahiahamdaoui/rustyteX/releases/download/v3.2.0/rustytex-bin-3.2.0-1-x86_64.pkg.tar.zst) | Included |
-| **Fedora** | [![Download for Fedora](https://img.shields.io/badge/Download-Fedora-51a2da?style=for-the-badge&logo=fedora&logoColor=white)](https://github.com/yahiahamdaoui/rustyteX/releases/download/v3.2.0/rustytex-3.2.0-1.x86_64.rpm) | Installed with it |
-| **macOS** (experimental), Apple Silicon | [![Download for macOS](https://img.shields.io/badge/Download-macOS-000000?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/yahiahamdaoui/rustyteX/releases/download/v3.2.0/rustyteX-3.2.0-macos.dmg) | Included |
 
-Other Linux, or nothing to install? Take a portable file from the
+Nothing to install? Take a portable file from the
 [latest release](https://github.com/yahiahamdaoui/rustyteX/releases/latest). Stuck? See [Install](#install).
 
 <div align="center">
@@ -177,7 +173,7 @@ You can also write [Typst](https://typst.app) documents (`.typ`). Typst is not i
 - **Citations and references** with BibTeX or Biber, resolved automatically
 - **Copy text from the PDF:** select it with the mouse, also across pages
 - **Git sync** with GitHub, GitLab, Overleaf or any Git server: clone, commit, push and pull without leaving the app
-- **One-click updates** on Windows and on installed Linux packages
+- **One-click updates**
 - **Find and replace** in a file or in the whole project
 - **Spell checking** in English and French
 - **In English and French:** the app and the Windows installer speak the language of the computer.
@@ -208,62 +204,6 @@ nothing else to install.
 
 To open files with a double-click, right-click a `.tex` file, choose *Open with*, and pick rustyteX.
 
-### Ubuntu, Debian and Linux Mint
-
-Download the `.deb` file, then:
-
-```
-sudo apt install ./rustytex_*_amd64.deb
-```
-
-TeX is included. If a document needs another LaTeX package, rustyteX tells you and adds it when you
-press *Install*. This works on Ubuntu 22.04, Debian 12, Linux Mint 21 and everything newer.
-
-### Arch
-
-Download the `.pkg.tar.zst` file, then:
-
-```
-sudo pacman -U rustytex-bin-*.pkg.tar.zst
-```
-
-TeX is included here too.
-
-### Fedora
-
-Download the `.rpm` file, then:
-
-```
-sudo dnf install ./rustytex-*.x86_64.rpm
-```
-
-This also installs a basic TeX Live. If a document needs another LaTeX package, rustyteX tells you
-and lets Fedora install it when you press *Install*.
-
-> [!TIP]
-> On any other Linux, unpack the `linux-x64-portable.tar.xz` and start `rustytex`.
-
-### macOS (experimental)
-
-macOS support is new and nobody has tried it on a Mac yet. If something does not work,
-[tell us](https://github.com/mouradbenabdallah/rustyteX/issues/new/choose).
-
-1. You need a Mac with **Apple Silicon** (M1 or newer) and macOS 11 or newer.
-2. Download the `.dmg` file, open it, and drag rustyteX into your *Applications* folder. TeX is
-   included, so there is nothing else to install.
-3. The app is not signed by Apple, so macOS blocks it the first time. Open it once, then choose
-   *Open Anyway* under *System Settings > Privacy & Security*.
-
-Two things work differently on a Mac: a font of TeX is chosen by its file name, such as
-`\setmainfont{texgyretermes-regular.otf}`, and bibliographies with Biber need a very new macOS
-(BibTeX works on every one).
-
-If macOS says that the app is damaged, run this once in the Terminal:
-
-```
-xattr -dr com.apple.quarantine /Applications/rustyteX.app
-```
-
 ## Use
 
 Open a file or a folder, and write. If you open a chapter, rustyteX opens the whole project it
@@ -272,8 +212,6 @@ belongs to.
 <details>
 <summary><b>Keyboard shortcuts</b></summary>
 <br>
-
-On a Mac, use ⌘ where the table says Ctrl.
 
 | Key | Action |
 | --- | --- |
@@ -362,10 +300,10 @@ uses the internet only for this:
 
 ## Build from source
 
-With [Rust](https://rustup.rs) installed (on Linux also `gcc`):
+With [Rust](https://rustup.rs) installed:
 
 ```
-git clone https://github.com/mouradbenabdallah/rustyteX
+git clone https://github.com/yahiahamdaoui/rustyteX
 cd rustyteX
 cargo run --release
 ```

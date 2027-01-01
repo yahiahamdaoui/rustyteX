@@ -23,6 +23,14 @@ if ! git merge --no-ff --no-edit -m "Merge upstream main (${new:0:7})" "$new"; t
   mapfile -t files < <(git diff --name-only --diff-filter=U)
   [ ${#files[@]} -gt 0 ] || fail 'The merge failed.'
   for file in "${files[@]}"; do
+    # This fork is only for Windows, so what it removed stays away when upstream changes it.
+    case $file in
+      .github/loud.sh | .github/new-user.sh | .github/zypper.sh | packaging/PKGBUILD | packaging/linux.sh | packaging/macos/* | packaging/rustytex.desktop | packaging/rustytex.svg)
+        git rm -q --cached -- "$file"
+        rm -f -- "$file"
+        continue
+        ;;
+    esac
     case $file in
       Cargo.toml | Cargo.lock | README.md) keep=--ours ;;
       CHANGELOG.md) keep=--union ;;

@@ -22,7 +22,7 @@ if ! grep -qx "## $new" CHANGELOG.md; then
   base=$(git log --merges --max-count=1 --format=%s --grep='^Merge upstream main' | sed -n 's/.*(\(.*\))/\1/p')
   sed -i "0,/^## /s//## $new\n\n- Changes from upstream${base:+ up to $base}, with the patches of this fork\n\n## /" CHANGELOG.md
 fi
-[ "$(grep -c "yahiahamdaoui/rustyteX/releases/download/v$new/" README.md)" = 5 ] || fail 'README.md does not have its five download links.'
+[ "$(grep -c "yahiahamdaoui/rustyteX/releases/download/v$new/" README.md)" = 1 ] || fail 'README.md does not have its download link.'
 cargo update --workspace --locked || fail 'Cargo.lock does not match Cargo.toml.'
 git commit -qam "$new: changes from upstream"
 echo "Version $new is committed. To test it: git push origin main"

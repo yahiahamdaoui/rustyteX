@@ -15,7 +15,7 @@ For something bigger, please open an issue first, so that nobody works for nothi
 
 ## Build and test
 
-You need [Rust](https://rustup.rs) and on Linux also `gcc`.
+You need [Rust](https://rustup.rs).
 
 ```
 cargo run --release              start the app
@@ -26,12 +26,12 @@ cargo clippy --all-targets       find common mistakes
 ```
 
 Tests that need LaTeX are skipped if it is not installed. To use the TeX of an installed rustyteX,
-set `TEXBIN` to its folder with `xelatex`, on Windows for example
+set `TEXBIN` to its folder with `xelatex`, for example
 `%LOCALAPPDATA%\Programs\rustyteX\resources\TinyTeX\bin\windows`.
 
 The tests also use the window like a person does, without showing it: see `src/view/tests`.
 
-GitHub does all of this on Windows and Linux for every pull request. In your fork, a push to a branch
+GitHub does all of this on Windows for every pull request. In your fork, a push to a branch
 such as `try/my-idea` does the same.
 
 ## What is where

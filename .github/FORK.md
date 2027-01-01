@@ -1,7 +1,11 @@
 # This fork
 
 It is [rustyteX](https://github.com/mouradbenabdallah/rustyteX) with security fixes that always have to
-stay. `patches.sh` lists them. The app looks for updates here, not upstream.
+stay, and only for Windows. `patches.sh` lists them. The app looks for updates here, not upstream.
+
+Packages, downloads and builds for Linux and macOS are gone. Their lines in `src/` are still there: Windows
+builds skip them, and without them most changes from upstream would be conflicts. If *Build* gets new jobs for
+other systems from upstream, remove them in the merge.
 
 Nothing from upstream gets in by itself. The workflow *Upstream* looks once a day and opens an issue if
 there is something new. Then:
