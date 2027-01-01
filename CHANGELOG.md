@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.2.0
+
+### Security fixes
+
+- A downloaded project can no longer run a program through its Git settings when you push: only HTTPS and SSH servers are allowed
+- Documents from a shared session cannot start programs, also after the session has ended, until the project is closed
+- LaTeX packages are only installed if their signature is right
+- Sources are only read from inside the project
+- This version and its updates come from https://github.com/yahiahamdaoui/rustyteX
+
 ## 3.1.5
 
 ### macOS with TeX included

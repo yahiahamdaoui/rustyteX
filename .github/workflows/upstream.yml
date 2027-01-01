@@ -1,0 +1,42 @@
+# Brings the changes of the original project into main once a day, then builds the packages.
+name: Upstream
+
+on:
+  schedule:
+    - cron: '40 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: upstream
+
+jobs:
+  merge:
+    # Not in forks of this fork.
+    if: github.repository == 'yahiahamdaoui/rustyteX'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      # To start the build.
+      actions: write
+    env:
+      HAS_SYNC_TOKEN: ${{ secrets.SYNC_TOKEN != '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          # GitHub's own token may not push changes to workflows, SYNC_TOKEN may.
+          token: ${{ secrets.SYNC_TOKEN || github.token }}
+      - id: merge
+        run: bash .github/upstream.sh
+      - name: Push
+        if: steps.merge.outputs.changed == 'true'
+        run: git push origin HEAD:main
+      # A push with GitHub's own token starts no workflow. One with SYNC_TOKEN does.
+      - name: Build
+        if: steps.merge.outputs.changed == 'true' && env.HAS_SYNC_TOKEN != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run build.yml --ref main

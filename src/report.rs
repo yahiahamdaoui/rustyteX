@@ -4,7 +4,8 @@ use std::fs;
 
 use crate::{egui, theme, App, Dialog};
 
-const ISSUES: &str = concat!(env!("CARGO_PKG_REPOSITORY"), "/issues/new");
+/// Reports go to the original project, also from this fork.
+const ISSUES: &str = "https://github.com/mouradbenabdallah/rustyteX/issues/new";
 
 /// Text without the user's folders, which often contain a name.
 fn anonymous(text: &str, private: &[String]) -> String {

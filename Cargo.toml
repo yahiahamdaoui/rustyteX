@@ -1,11 +1,11 @@
 [package]
 name = "rustytex"
-version = "3.1.5"
+version = "3.2.0"
 edition = "2021"
 description = "Offline desktop LaTeX editor and compiler for Windows and Linux"
 license = "MIT"
-# The app takes its links from here: updates, "Report a problem" and the project page.
-repository = "https://github.com/mouradbenabdallah/rustyteX"
+# The app takes its links from here: updates and the project page.
+repository = "https://github.com/yahiahamdaoui/rustyteX"
 readme = "README.md"
 keywords = ["latex", "tex", "editor", "pdf", "xetex"]
 categories = ["gui", "text-editors"]

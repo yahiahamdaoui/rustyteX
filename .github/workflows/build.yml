@@ -6,6 +6,8 @@ on:
     branches: [main, 'try/**']
     tags: ['v*']
   pull_request:
+  # Started by upstream.yml after it has merged something.
+  workflow_dispatch:
 
 permissions:
   contents: read
